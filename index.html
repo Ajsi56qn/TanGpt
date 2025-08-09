@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دردشة الذكاء الاصطناعي</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+
+        :root {
+            --primary-color: #6a0dad; /* بنفسجي غامق */
+            --secondary-color: #e0b0ff; /* بنفسجي فاتح */
+            --background-color: #f0f2f5; /* رمادي فاتح جدا */
+            --card-background: #ffffff; /* أبيض */
+            --user-bubble: #6a0dad; /* بنفسجي */
+            --ai-bubble: #e2e8f0; /* رمادي مزرق فاتح */
+            --text-color: #333; /* رمادي غامق */
+            --light-text-color: #777; /* رمادي متوسط */
+            --border-color: #ddd; /* رمادي فاتح */
+            --shadow-light: rgba(0, 0, 0, 0.08);
+            --shadow-medium: rgba(0, 0, 0, 0.15);
+            --transition-speed: 0.3s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--background-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-color);
+            direction: rtl;
+            overflow: hidden;
+        }
+
+        .chat-wrapper {
+            background-color: var(--card-background);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px var(--shadow-medium);
+            width: 100%;
+            max-width: 600px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .chat-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 18px 25px;
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: 700;
+            box-shadow: 0 2px 10px var(--shadow-light);
+            position: relative;
+        }
+
+        .chat-header i {
+            margin-left: 10px;
+            font-size: 1.2em;
+        }
+
+        .model-selector-container {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .model-selector {
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 0.85em;
+            cursor: pointer;
+            outline: none;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23ffffff%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-6.5%200-12.3%203.8-15%209.7-2.7%205.9-2.2%2012.8%201.5%2018.2l123.6%20171.6c4.5%206.2%2011.8%209.8%2019%209.8s14.5-3.6%2019-9.8L285.5%2092.6c3.8-5.5%204.2-12.5%201.5-18.4z%22%2F%3E%3C%2Fsvg%3E');
+            background-repeat: no-repeat;
+            background-position: left 8px center;
+            background-size: 12px;
+            padding-left: 28px;
+            transition: background-color var(--transition-speed);
+        }
+
+        .model-selector option {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .model-selector:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .chat-messages {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: var(--background-color);
+            border-radius: 10px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--primary-color);
+            border-radius: 10px;
+            border: 2px solid var(--background-color);
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: var(--user-bubble);
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+            box-shadow: 0 2px 5px var(--shadow-light);
+        }
+
+        .user-message {
+            background-color: var(--user-bubble);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai-message {
+            background-color: var(--ai-bubble);
+            color: var(--text-color);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-avatar {
+            font-size: 0.8em;
+            margin-bottom: 5px;
+            color: var(--light-text-color);
+            display: flex;
+            align-items: center;
+        }
+
+        .message-avatar i {
+            margin-left: 8px;
+            font-size: 1.1em;
+            color: var(--primary-color);
+        }
+
+        .user-message .message-avatar {
+            justify-content: flex-end;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .user-message .message-avatar i {
+            color: white;
+        }
+
+        .loading-message {
+            background-color: var(--ai-bubble);
+            color: var(--text-color);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            display: flex;
+            align-items: center;
+        }
+
+        .loading-message .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: var(--primary-color);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .input-area {
+            display: flex;
+            padding: 15px 20px;
+            border-top: 1px solid var(--border-color);
+            background-color: var(--card-background);
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex-grow: 1;
+            padding: 12px 18px;
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            font-size: 1em;
+            outline: none;
+            resize: none;
+            min-height: 48px;
+            max-height: 120px;
+            overflow-y: auto;
+            font-family: 'Cairo', sans-serif;
+            color: var(--text-color);
+            transition: border-color var(--transition-speed), box-shadow var(--transition-speed);
+        }
+
+        .chat-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(106, 13, 173, 0.1);
+        }
+
+        .send-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: background-color var(--transition-speed), transform var(--transition-speed);
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px var(--shadow-light);
+        }
+
+        .send-button:hover {
+            background-color: var(--user-bubble);
+            transform: translateY(-2px);
+        }
+
+        .send-button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .error-message {
+            color: #d32f2f;
+            text-align: center;
+            padding: 10px;
+            font-size: 0.9em;
+            background-color: #ffebee;
+            border-radius: 10px;
+            margin: 10px 20px;
+            border: 1px solid #ef9a9a;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .chat-wrapper {
+                height: 100vh;
+                width: 100%;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            .chat-header {
+                border-radius: 0;
+            }
+
+            .chat-messages {
+                padding: 15px;
+            }
+
+            .input-area {
+                padding: 10px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-wrapper">
+        <div class="chat-header">
+            <div class="model-selector-container">
+                <select id="modelSelector" class="model-selector">
+                    <option value="v3">DeepSeek v3</option>
+                    <option value="r1">DeepSeek R1</option>
+                </select>
+            </div>
+            <span><i class="fas fa-brain"></i> دردشة الذكاء الاصطناعي</span>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message ai-message">
+                <div class="message-avatar"><i class="fas fa-robot"></i> الذكاء الاصطناعي</div>
+                مرحبًا! كيف يمكنني مساعدتك اليوم؟ 😊
+            </div>
+        </div>
+        <div class="error-message" id="errorMessage"></div>
+        <div class="input-area">
+            <textarea id="chatInput" class="chat-input" placeholder="اكتب رسالتك هنا..."></textarea>
+            <button id="sendButton" class="send-button"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendButton = document.getElementById('sendButton');
+        const modelSelector = document.getElementById('modelSelector');
+        const errorMessageDiv = document.getElementById('errorMessage');
+
+        const API_URL = 'https://sii3.moayman.top/api/deepseek.php';
+        let isSending = false;
+
+        function displayMessage(message, type) {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('message', `${type}-message`);
+
+            const avatarDiv = document.createElement('div');
+            avatarDiv.classList.add('message-avatar');
+            const icon = document.createElement('i');
+            icon.classList.add('fas', type === 'user' ? 'fa-user' : 'fa-robot');
+            avatarDiv.appendChild(icon);
+            avatarDiv.appendChild(document.createTextNode(type === 'user' ? 'أنت' : 'الذكاء الاصطناعي'));
+
+            messageElement.appendChild(avatarDiv);
+            messageElement.appendChild(document.createTextNode(message));
+            chatMessages.appendChild(messageElement);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showLoading() {
+            const loadingElement = document.createElement('div');
+            loadingElement.classList.add('message', 'loading-message');
+            loadingElement.id = 'loadingMessage';
+
+            const avatarDiv = document.createElement('div');
+            avatarDiv.classList.add('message-avatar');
+            const icon = document.createElement('i');
+            icon.classList.add('fas', 'fa-robot');
+            avatarDiv.appendChild(icon);
+            avatarDiv.appendChild(document.createTextNode('الذكاء الاصطناعي'));
+
+            loadingElement.appendChild(avatarDiv);
+            loadingElement.innerHTML += '<div class="spinner"></div> جاري الكتابة...';
+            chatMessages.appendChild(loadingElement);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            sendButton.disabled = true;
+            chatInput.disabled = true;
+            modelSelector.disabled = true;
+            isSending = true;
+        }
+
+        function hideLoading() {
+            const loadingElement = document.getElementById('loadingMessage');
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+            sendButton.disabled = false;
+            chatInput.disabled = false;
+            modelSelector.disabled = false;
+            isSending = false;
+        }
+
+        function showErrorMessage(message) {
+            errorMessageDiv.textContent = message;
+            errorMessageDiv.style.display = 'block';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            setTimeout(() => {
+                errorMessageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        async function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message) {
+                return;
+            }
+
+            if (isSending) return;
+
+            displayMessage(message, 'user');
+            chatInput.value = '';
+            chatInput.style.height = 'auto'; // Reset textarea height
+
+            showLoading();
+
+            const selectedModel = modelSelector.value;
+            const url = `${API_URL}?${selectedModel}=${encodeURIComponent(message)}`;
+
+            try {
+                const response = await fetch(url, { method: 'GET' });
+                const data = await response.json();
+
+                if (response.ok && data && data.response) {
+                    displayMessage(data.response, 'ai');
+                } else {
+                    const errorText = data.response || data.error || 'حدث خطأ غير معروف.';
+                    showErrorMessage(`خطأ في الرد من الذكاء الاصطناعي: ${errorText}`);
+                    displayMessage(`عذراً، لم أتمكن من معالجة طلبك: ${errorText}`, 'ai');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                showErrorMessage('حدث خطأ في الاتصال بالخادم. يرجى المحاولة مرة أخرى.');
+                displayMessage('عذراً، حدث خطأ في الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت والمحاولة لاحقاً.', 'ai');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        sendButton.addEventListener('click', sendMessage);
+
+        chatInput.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
+
+        chatInput.addEventListener('input', () => {
+            chatInput.style.height = 'auto';
+            chatInput.style.height = chatInput.scrollHeight + 'px';
+        });
+
+        chatInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey && isSending) {
+                event.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
